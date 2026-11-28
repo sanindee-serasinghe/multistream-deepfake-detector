@@ -6,10 +6,9 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 import cv2
-import mediapipe as mp
 import numpy as np
 from tqdm import tqdm
 
@@ -26,6 +25,12 @@ from config import (
     SEED,
     SPLIT_RATIO,
     set_seed,
+)
+from face_detector import (
+    BlazeFaceDetector,
+    FaceFinder,
+    render_background_ring,
+    select_ring_face,
 )
 
 VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv"}
@@ -89,98 +94,27 @@ def split_videos(videos: List[Path]) -> Dict[str, List[Path]]:
     }
 
 
-def _clip_rect(x1: int, y1: int, x2: int, y2: int, w: int, h: int) -> Optional[Tuple[int, int, int, int]]:
-    x1 = max(0, min(x1, w - 1))
-    y1 = max(0, min(y1, h - 1))
-    x2 = max(1, min(x2, w))
-    y2 = max(1, min(y2, h))
-    if x2 <= x1 or y2 <= y1:
-        return None
-    return x1, y1, x2, y2
-
-
-def _best_face_bbox(detections: list, frame_w: int, frame_h: int) -> Optional[Tuple[int, int, int, int]]:
-    best_key = None
-    best_bbox = None
-    for det in detections:
-        rel = det.location_data.relative_bounding_box
-        score = float(det.score[0]) if det.score else 0.0
-        area = max(rel.width, 0.0) * max(rel.height, 0.0)
-        key = (score, area)
-
-        x1 = int(rel.xmin * frame_w)
-        y1 = int(rel.ymin * frame_h)
-        x2 = int((rel.xmin + rel.width) * frame_w)
-        y2 = int((rel.ymin + rel.height) * frame_h)
-        bbox = _clip_rect(x1, y1, x2, y2, frame_w, frame_h)
-        if bbox is None:
-            continue
-        if best_key is None or key > best_key:
-            best_key = key
-            best_bbox = bbox
-    return best_bbox
-
-
 def make_bg_ring_from_frame(
     frame_bgr: np.ndarray,
-    detector: mp.solutions.face_detection.FaceDetection,
+    detector: FaceFinder,
 ) -> Optional[np.ndarray]:
-    frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
-    result = detector.process(frame_rgb)
-    if not result.detections:
+    frame_h, frame_w = frame_bgr.shape[:2]
+    chosen = select_ring_face(detector.detect(frame_bgr), frame_w, frame_h)
+    if chosen is None:
         return None
-
-    frame_h, frame_w = frame_rgb.shape[:2]
-    bbox = _best_face_bbox(result.detections, frame_w, frame_h)
-    if bbox is None:
-        return None
-
-    fx1, fy1, fx2, fy2 = bbox
-    fw = fx2 - fx1
-    fh = fy2 - fy1
-    if fw <= 0 or fh <= 0:
-        return None
-
-    fcx = (fx1 + fx2) / 2.0
-    fcy = (fy1 + fy2) / 2.0
-
-    ring_side = int(round(BG_RING_SCALE * max(fw, fh)))
-    ring_side = max(ring_side, 2)
-    rx1 = int(round(fcx - ring_side / 2.0))
-    ry1 = int(round(fcy - ring_side / 2.0))
-    rx2 = rx1 + ring_side
-    ry2 = ry1 + ring_side
-    ring_rect = _clip_rect(rx1, ry1, rx2, ry2, frame_w, frame_h)
-    if ring_rect is None:
-        return None
-
-    rx1, ry1, rx2, ry2 = ring_rect
-    ring_rgb = frame_rgb[ry1:ry2, rx1:rx2].copy()
-    if ring_rgb.size == 0:
-        return None
-
-    mask_w = int(round(fw * BG_FACE_MASK_SCALE))
-    mask_h = int(round(fh * BG_FACE_MASK_SCALE))
-    mx1 = int(round(fcx - mask_w / 2.0)) - rx1
-    my1 = int(round(fcy - mask_h / 2.0)) - ry1
-    mx2 = mx1 + mask_w
-    my2 = my1 + mask_h
-
-    mx1 = max(0, min(mx1, ring_rgb.shape[1] - 1))
-    my1 = max(0, min(my1, ring_rgb.shape[0] - 1))
-    mx2 = max(1, min(mx2, ring_rgb.shape[1]))
-    my2 = max(1, min(my2, ring_rgb.shape[0]))
-    if mx2 > mx1 and my2 > my1:
-        ring_rgb[my1:my2, mx1:mx2] = 0
-
-    ring_rgb = cv2.resize(ring_rgb, (IMG_SIZE, IMG_SIZE), interpolation=cv2.INTER_AREA)
-    return ring_rgb
+    return render_background_ring(
+        frame_bgr,
+        chosen,
+        img_size=IMG_SIZE,
+        ring_scale=BG_RING_SCALE,
+        mask_scale=BG_FACE_MASK_SCALE,
+    )
 
 
 def process_video(
     video_path: Path,
     out_dir: Path,
-    detector: mp.solutions.face_detection.FaceDetection,
+    detector: FaceFinder,
     counters: Counters,
 ) -> None:
     cap = cv2.VideoCapture(str(video_path))
@@ -234,7 +168,7 @@ def process_video(
 def run_class_pipeline(
     label_name: str,
     source_dir: str,
-    detector: mp.solutions.face_detection.FaceDetection,
+    detector: FaceFinder,
     counters: Counters,
 ) -> None:
     videos = list_videos(source_dir)
@@ -268,8 +202,8 @@ def main() -> None:
     ensure_output_dirs()
 
     counters = Counters()
-    mp_face_detection = mp.solutions.face_detection
-    with mp_face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.5) as detector:
+    # model_selection=1 in the Colab run: BlazeFace full-range, confidence 0.5.
+    with BlazeFaceDetector() as detector:
         run_class_pipeline("real", REAL_DIR, detector, counters)
         run_class_pipeline("fake", FAKE_DIR, detector, counters)
 

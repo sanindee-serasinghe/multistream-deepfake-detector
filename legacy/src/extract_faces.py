@@ -6,10 +6,9 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List
 
 import cv2
-import mediapipe as mp
 import numpy as np
 from tqdm import tqdm
 
@@ -24,6 +23,7 @@ from config import (
     SPLIT_RATIO,
     set_seed,
 )
+from face_detector import BlazeFaceDetector, FaceFinder, crop_face_bgr, select_crop_face
 
 VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv"}
 
@@ -82,28 +82,10 @@ def ensure_output_dirs() -> None:
             out_dir.mkdir(parents=True, exist_ok=True)
 
 
-def _safe_bbox(
-    bbox, frame_width: int, frame_height: int
-) -> Tuple[int, int, int, int] | None:
-    x1 = int(bbox.xmin * frame_width)
-    y1 = int(bbox.ymin * frame_height)
-    w = int(bbox.width * frame_width)
-    h = int(bbox.height * frame_height)
-
-    x1 = max(0, x1)
-    y1 = max(0, y1)
-    x2 = min(frame_width, x1 + w)
-    y2 = min(frame_height, y1 + h)
-
-    if x2 <= x1 or y2 <= y1:
-        return None
-    return x1, y1, x2, y2
-
-
 def process_video(
     video_path: Path,
     out_dir: Path,
-    detector: mp.solutions.face_detection.FaceDetection,
+    detector: FaceFinder,
     counters: Counters,
 ) -> None:
     cap = cv2.VideoCapture(str(video_path))
@@ -129,32 +111,13 @@ def process_video(
                 frame_idx += 1
                 continue
 
-            frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
-            result = detector.process(frame_rgb)
-
-            if not result.detections:
+            chosen = select_crop_face(detector.detect(frame_bgr))
+            face = None if chosen is None else crop_face_bgr(frame_bgr, chosen, img_size=IMG_SIZE)
+            if face is None:
                 counters.frames_skipped_no_face += 1
                 frame_idx += 1
                 continue
 
-            best_det = max(result.detections, key=lambda d: d.score[0] if d.score else 0.0)
-            rel_bbox = best_det.location_data.relative_bounding_box
-            h, w = frame_rgb.shape[:2]
-            bbox = _safe_bbox(rel_bbox, w, h)
-
-            if bbox is None:
-                counters.frames_skipped_no_face += 1
-                frame_idx += 1
-                continue
-
-            x1, y1, x2, y2 = bbox
-            face = frame_bgr[y1:y2, x1:x2]
-            if face.size == 0:
-                counters.frames_skipped_no_face += 1
-                frame_idx += 1
-                continue
-
-            face = cv2.resize(face, (IMG_SIZE, IMG_SIZE), interpolation=cv2.INTER_AREA)
             out_name = f"{video_path.stem}_f{frame_idx:06d}.jpg"
             out_path = out_dir / out_name
             cv2.imwrite(str(out_path), face, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
@@ -176,7 +139,7 @@ def process_video(
 def run_class_pipeline(
     label_name: str,
     source_dir: str,
-    detector: mp.solutions.face_detection.FaceDetection,
+    detector: FaceFinder,
     counters: Counters,
 ) -> None:
     videos = list_videos(source_dir)
@@ -209,8 +172,8 @@ def main() -> None:
         raise ValueError("Please set REAL_DIR and FAKE_DIR in src/config.py before running.")
 
     counters = Counters()
-    mp_face_detection = mp.solutions.face_detection
-    with mp_face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.5) as detector:
+    # model_selection=1 in the Colab run: BlazeFace full-range, confidence 0.5.
+    with BlazeFaceDetector() as detector:
         run_class_pipeline("real", REAL_DIR, detector, counters)
         run_class_pipeline("fake", FAKE_DIR, detector, counters)
 

@@ -46,12 +46,14 @@ ENV/
 # Notebook checkpoints
 .ipynb_checkpoints/
 
-# Model weights (hosted outside this repository)
+# Model weights (hosted outside this repository).
+# *.tflite is the BlazeFace file face_detector.py downloads into the user cache.
 *.pt
 *.pth
 *.ckpt
 *.safetensors
 *.onnx
+*.tflite
 
 # Datasets and local data (never committed)
 data/

@@ -3,7 +3,6 @@ torchvision
 opencv-python
 pillow
 numpy
-mediapipe
 scikit-learn
 streamlit
 timm

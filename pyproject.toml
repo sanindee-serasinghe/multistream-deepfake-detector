@@ -1,3 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multistream-deepfake-detector"
+version = "0.1.0"
+description = "Multimodal deepfake detector (spatial, temporal, and background streams)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+
+[project.optional-dependencies]
+extract = [
+  "mediapipe==1.2.3",
+  "numpy==2.5.5",
+  "opencv-contrib-python==5.1.0.95",
+  "tqdm==4.70.1",
+]
+
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+markers = [
+  "integration: runs the BlazeFace Tasks detector (needs the extract extra and libegl1)",
+]
+testpaths = ["tests"]
+
 [tool.ruff]
 target-version = "py311"
 line-length = 100
