@@ -48,7 +48,7 @@ This file is not the `.tflite` that shipped inside mediapipe 0.10.14. The Tasks 
 
 The Tasks API returns integer pixel boxes (`origin_x`, `origin_y`, `width`, `height`). The old API returned fractions of the frame. Pixel boxes are not converted back to fractions, because `int((x / width) * width)` is not always `x`. The face crop still clamps a negative origin and then adds the width, which is what `extract_faces` did. The ring still uses its own clip. On a relative box the ring's far edge is `int((xmin + width) * frame_width)`, which can be one pixel past `int(xmin * frame_width) + int(width * frame_width)`. A Tasks box has already dropped that fraction, so its ring edge is `origin + size`.
 
-On Debian or Ubuntu, install `libegl1` before importing MediaPipe 1.x. The wheel links `libEGL.so.1`.
+On Debian or Ubuntu, install `libegl1` and `libgles2` before importing MediaPipe 1.x. The wheel links `libEGL.so.1` and `libGLESv2.so.2`.
 
 From the directory that should hold `raw/` and `data/` (paths are relative to the working directory; see `.env.example`):
 

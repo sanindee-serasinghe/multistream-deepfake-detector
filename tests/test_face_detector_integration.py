@@ -1,6 +1,6 @@
 """One real BlazeFace pass. Marked ``integration`` so the default CI job skips it.
 
-Needs the extract extra (mediapipe) and ``libegl1``. The face is drawn with
+Needs the extract extra (mediapipe), ``libegl1``, and ``libgles2``. The face is drawn with
 OpenCV. It is not a photograph.
 """
 

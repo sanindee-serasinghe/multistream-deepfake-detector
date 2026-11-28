@@ -1,5 +1,6 @@
 # Face and background-ring extraction. Python >=3.11.
-# Debian/Ubuntu also needs the libegl1 package: MediaPipe 1.x links libEGL.so.1.
+# Debian/Ubuntu also needs libegl1 and libgles2: MediaPipe 1.x links
+# libEGL.so.1 and libGLESv2.so.2.
 # Keep this list identical to [project.optional-dependencies] extract in pyproject.toml.
 mediapipe==1.2.3
 # 2.4.6 is the newest NumPy that installs on Python 3.11. 2.5.x needs 3.12.

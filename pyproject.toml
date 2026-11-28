@@ -23,7 +23,7 @@ packages = []
 
 [tool.pytest.ini_options]
 markers = [
-  "integration: runs the BlazeFace Tasks detector (needs the extract extra and libegl1)",
+  "integration: runs the BlazeFace Tasks detector (needs the extract extra, libegl1, and libgles2)",
 ]
 testpaths = ["tests"]
 

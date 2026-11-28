@@ -85,8 +85,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install libEGL for MediaPipe
-        run: sudo apt-get update && sudo apt-get install -y libegl1
+      - name: Install EGL and GLESv2 for MediaPipe
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2
 
       - name: Install extraction dependencies
         run: |
