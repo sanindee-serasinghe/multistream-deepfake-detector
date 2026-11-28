@@ -6,27 +6,21 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List
 
 import cv2
-import numpy as np
 from tqdm import tqdm
 
 from config import (
     FAKE_DIR,
     FPS_SAMPLE,
     IMG_SIZE,
-    MAX_VIDEOS_PER_CLASS,
     OUT_DATA_DIR,
     REAL_DIR,
     SEED,
-    SPLIT_RATIO,
     set_seed,
 )
+from data_utils import list_videos, setup_logging, split_videos
 from face_detector import BlazeFaceDetector, FaceFinder, crop_face_bgr, select_crop_face
-
-VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv"}
-
 
 @dataclass
 class Counters:
@@ -34,45 +28,6 @@ class Counters:
     frames_saved: int = 0
     frames_skipped_no_face: int = 0
     unreadable_videos: int = 0
-
-
-def setup_logging() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s - %(levelname)s - %(message)s",
-    )
-
-
-def list_videos(root_dir: str) -> List[Path]:
-    root = Path(root_dir)
-    if not root.exists():
-        return []
-    files = []
-    for item in root.iterdir():
-        if item.is_file() and item.suffix.lower() in VIDEO_EXTENSIONS:
-            files.append(item)
-    return sorted(files)
-
-
-def split_videos(videos: List[Path]) -> Dict[str, List[Path]]:
-    rng = np.random.default_rng(SEED)
-    shuffled = videos.copy()
-    rng.shuffle(shuffled)
-
-    if MAX_VIDEOS_PER_CLASS is not None:
-        shuffled = shuffled[: int(MAX_VIDEOS_PER_CLASS)]
-
-    train_ratio, val_ratio, _ = SPLIT_RATIO
-    n_total = len(shuffled)
-    n_train = int(n_total * train_ratio)
-    n_val = int(n_total * val_ratio)
-    n_test = n_total - n_train - n_val
-
-    return {
-        "train": shuffled[:n_train],
-        "val": shuffled[n_train : n_train + n_val],
-        "test": shuffled[n_train + n_val : n_train + n_val + n_test],
-    }
 
 
 def ensure_output_dirs() -> None:
