@@ -2,6 +2,7 @@
 # Debian/Ubuntu also needs the libegl1 package: MediaPipe 1.x links libEGL.so.1.
 # Keep this list identical to [project.optional-dependencies] extract in pyproject.toml.
 mediapipe==1.2.3
-numpy==2.5.5
+# 2.4.6 is the newest NumPy that installs on Python 3.11. 2.5.x needs 3.12.
+numpy==2.4.6
 opencv-contrib-python==5.1.0.95
 tqdm==4.70.1

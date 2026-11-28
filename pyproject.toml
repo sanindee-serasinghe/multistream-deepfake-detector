@@ -13,7 +13,7 @@ license = "MIT"
 [project.optional-dependencies]
 extract = [
   "mediapipe==1.2.3",
-  "numpy==2.5.5",
+  "numpy==2.4.6",
   "opencv-contrib-python==5.1.0.95",
   "tqdm==4.70.1",
 ]
