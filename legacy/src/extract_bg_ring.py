@@ -6,7 +6,7 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Optional, Tuple
 
 import cv2
 import mediapipe as mp
@@ -20,16 +20,12 @@ from config import (
     FORCE_REEXTRACT_BG,
     FPS_SAMPLE,
     IMG_SIZE,
-    MAX_VIDEOS_PER_CLASS,
     OUT_BG_DIR,
     REAL_DIR,
     SEED,
-    SPLIT_RATIO,
     set_seed,
 )
-
-VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv"}
-
+from data_utils import list_videos, setup_logging, split_videos
 
 @dataclass
 class Counters:
@@ -37,10 +33,6 @@ class Counters:
     ring_frames_saved: int = 0
     frames_skipped_no_face: int = 0
     unreadable_videos: int = 0
-
-
-def setup_logging() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 
 def ensure_output_dirs() -> None:
@@ -59,34 +51,6 @@ def bg_dataset_ready(min_jpg_per_split: int = 100) -> bool:
         if jpg_count <= min_jpg_per_split:
             return False
     return True
-
-
-def list_videos(root_dir: str) -> List[Path]:
-    root = Path(root_dir)
-    if not root.exists():
-        return []
-    return sorted([p for p in root.iterdir() if p.is_file() and p.suffix.lower() in VIDEO_EXTENSIONS])
-
-
-def split_videos(videos: List[Path]) -> Dict[str, List[Path]]:
-    rng = np.random.default_rng(SEED)
-    shuffled = videos.copy()
-    rng.shuffle(shuffled)
-
-    if MAX_VIDEOS_PER_CLASS is not None:
-        shuffled = shuffled[: int(MAX_VIDEOS_PER_CLASS)]
-
-    train_ratio, val_ratio, _ = SPLIT_RATIO
-    n_total = len(shuffled)
-    n_train = int(n_total * train_ratio)
-    n_val = int(n_total * val_ratio)
-    n_test = n_total - n_train - n_val
-
-    return {
-        "train": shuffled[:n_train],
-        "val": shuffled[n_train : n_train + n_val],
-        "test": shuffled[n_train + n_val : n_train + n_val + n_test],
-    }
 
 
 def _clip_rect(x1: int, y1: int, x2: int, y2: int, w: int, h: int) -> Optional[Tuple[int, int, int, int]]:

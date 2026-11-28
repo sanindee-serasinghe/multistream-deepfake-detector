@@ -3,33 +3,19 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List
 
-import matplotlib.pyplot as plt
 import numpy as np
 import timm
 import torch
 import torch.nn as nn
-from PIL import Image
-from sklearn.metrics import (
-    accuracy_score,
-    auc,
-    confusion_matrix,
-    f1_score,
-    precision_score,
-    recall_score,
-    roc_auc_score,
-    roc_curve,
-)
-from torch.utils.data import DataLoader, Dataset
-from torchvision import models, transforms
+from torch.utils.data import DataLoader
+from torchvision import models
 
 from checkpoint import load_checkpoint
 from config import (
-    IMG_SIZE,
     MODELS_DIR,
     OUT_DATA_DIR,
     OUT_TEMPORAL_DIR,
@@ -37,9 +23,8 @@ from config import (
     output_dir,
     set_seed,
 )
-
-IMAGENET_MEAN = (0.485, 0.456, 0.406)
-IMAGENET_STD = (0.229, 0.224, 0.225)
+from data_utils import ImageFolderDataset, eval_transforms, select_device
+from metrics import compute_metrics, save_confusion_matrix, save_roc_curve
 
 BASELINE_CKPT = MODELS_DIR / "baseline_best.pt"
 TEMPORAL_CKPT = MODELS_DIR / "temporal_best.pt"
@@ -52,54 +37,14 @@ class VideoScore:
     label: int
 
 
-class ImageVideoDataset(Dataset):
-    """Loads per-image samples and exposes parsed video IDs."""
-
-    def __init__(self, split_root: Path, image_subdir: str, transform: transforms.Compose) -> None:
-        self.transform = transform
-        self.samples: List[Tuple[Path, int, str]] = []
-
-        for class_name, label in [("real", 0), ("fake", 1)]:
-            class_dir = split_root / class_name / image_subdir
-            if not class_dir.exists():
-                continue
-            for path in sorted(class_dir.rglob("*.jpg")):
-                video_id = normalize_video_id(path.stem)
-                self.samples.append((path, label, video_id))
-
-        if len(self.samples) == 0:
-            raise RuntimeError(f"No JPG files found in {split_root} under '{image_subdir}' folders.")
-
-    def __len__(self) -> int:
-        return len(self.samples)
-
-    def __getitem__(self, idx: int) -> Tuple[torch.Tensor, torch.Tensor, str]:
-        path, label, video_id = self.samples[idx]
-        image = Image.open(path).convert("RGB")
-        image = self.transform(image)
-        return image, torch.tensor(float(label), dtype=torch.float32), video_id
-
-
-def normalize_video_id(stem: str) -> str:
-    """Strip final frame-index suffix from baseline/temporal filenames."""
-    result = re.sub(r"_f\d+$", "", stem)
-    result = re.sub(r"_\d+$", "", result)
-    return result
-
-
-def build_transforms() -> transforms.Compose:
-    return transforms.Compose(
-        [
-            transforms.Resize(256),
-            transforms.CenterCrop(IMG_SIZE),
-            transforms.ToTensor(),
-            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
-        ]
-    )
-
-
 def build_loader(split_root: Path, image_subdir: str, batch_size: int = 32) -> DataLoader:
-    dataset = ImageVideoDataset(split_root=split_root, image_subdir=image_subdir, transform=build_transforms())
+    dataset = ImageFolderDataset(
+        split_root,
+        eval_transforms(),
+        subdir=image_subdir,
+        empty_message=f"No JPG files found in {split_root} under '{image_subdir}' folders.",
+        with_video_id=True,
+    )
     loader = DataLoader(
         dataset,
         batch_size=batch_size,
@@ -185,70 +130,6 @@ def fuse_streams(
     return np.array(labels), np.array(fused_probs), common_video_ids
 
 
-def compute_metrics(labels: np.ndarray, probs: np.ndarray) -> dict:
-    preds = (probs >= 0.5).astype(int)
-    cm = confusion_matrix(labels, preds, labels=[0, 1])
-    metrics = {
-        "accuracy": float(accuracy_score(labels, preds)),
-        "precision": float(precision_score(labels, preds, zero_division=0)),
-        "recall": float(recall_score(labels, preds, zero_division=0)),
-        "f1": float(f1_score(labels, preds, zero_division=0)),
-        "roc_auc": float(roc_auc_score(labels, probs)) if len(np.unique(labels)) > 1 else 0.0,
-        "confusion_matrix": cm.tolist(),
-        "num_videos": int(len(labels)),
-    }
-    return metrics
-
-
-def save_confusion_matrix(cm: np.ndarray, out_path: Path) -> None:
-    fig, ax = plt.subplots(figsize=(5, 4))
-    im = ax.imshow(cm, interpolation="nearest", cmap=plt.cm.Blues)
-    ax.figure.colorbar(im, ax=ax)
-    ax.set(
-        xticks=np.arange(2),
-        yticks=np.arange(2),
-        xticklabels=["real", "fake"],
-        yticklabels=["real", "fake"],
-        ylabel="True label",
-        xlabel="Predicted label",
-        title="Late Fusion Confusion Matrix",
-    )
-
-    thresh = cm.max() / 2.0 if cm.size > 0 else 0
-    for i in range(cm.shape[0]):
-        for j in range(cm.shape[1]):
-            ax.text(
-                j,
-                i,
-                format(cm[i, j], "d"),
-                ha="center",
-                va="center",
-                color="white" if cm[i, j] > thresh else "black",
-            )
-
-    fig.tight_layout()
-    fig.savefig(out_path, dpi=200)
-    plt.close(fig)
-
-
-def save_roc_curve(labels: np.ndarray, probs: np.ndarray, out_path: Path) -> float:
-    fpr, tpr, _ = roc_curve(labels, probs)
-    roc_auc = auc(fpr, tpr)
-
-    fig, ax = plt.subplots(figsize=(5, 4))
-    ax.plot(fpr, tpr, label=f"ROC curve (AUC = {roc_auc:.4f})")
-    ax.plot([0, 1], [0, 1], linestyle="--")
-    ax.set_xlabel("False Positive Rate")
-    ax.set_ylabel("True Positive Rate")
-    ax.set_title("Late Fusion ROC Curve")
-    ax.legend(loc="lower right")
-
-    fig.tight_layout()
-    fig.savefig(out_path, dpi=200)
-    plt.close(fig)
-    return float(roc_auc)
-
-
 def tune_alpha(
     spatial_val: Dict[str, VideoScore],
     temporal_val: Dict[str, VideoScore],
@@ -277,7 +158,7 @@ def main() -> None:
     if not TEMPORAL_CKPT.exists():
         raise FileNotFoundError(f"Temporal checkpoint not found: {TEMPORAL_CKPT}")
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = select_device()
 
     baseline_val_root = Path(OUT_DATA_DIR) / "val"
     baseline_test_root = Path(OUT_DATA_DIR) / "test"
@@ -329,8 +210,8 @@ def main() -> None:
     metrics_path = OUTPUTS_DIR / "metrics.json"
 
     cm = np.array(test_metrics["confusion_matrix"], dtype=np.int64)
-    save_confusion_matrix(cm, cm_path)
-    roc_auc_plot = save_roc_curve(test_labels, test_probs, roc_path)
+    save_confusion_matrix(cm, cm_path, title="Late Fusion Confusion Matrix")
+    roc_auc_plot = save_roc_curve(test_labels, test_probs, roc_path, title="Late Fusion ROC Curve")
     test_metrics["roc_auc_plot"] = float(roc_auc_plot)
 
     payload = {
