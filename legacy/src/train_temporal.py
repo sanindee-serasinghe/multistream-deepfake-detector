@@ -16,19 +16,21 @@ from torchvision import models, transforms
 
 from config import (
     IMG_SIZE,
+    MODELS_DIR,
     SEED,
     TEMPORAL_BATCH_SIZE,
     TEMPORAL_EPOCHS,
     TEMPORAL_LR,
     TEMPORAL_TRAIN_DIR,
     TEMPORAL_VAL_DIR,
+    output_dir,
     set_seed,
 )
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-MODEL_PATH = Path("models") / "temporal_best.pt"
-OUTPUTS_DIR = Path("outputs_temporal")
+MODEL_PATH = MODELS_DIR / "temporal_best.pt"
+OUTPUTS_DIR = output_dir("outputs_temporal")
 CURVES_PATH = OUTPUTS_DIR / "train_curves.png"
 
 

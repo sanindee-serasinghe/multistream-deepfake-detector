@@ -38,9 +38,10 @@ venv/
 env/
 ENV/
 
-# Secrets
+# Secrets. The example file documents variable names only.
 .env
 .env.*
+!.env.example
 
 # Notebook checkpoints
 .ipynb_checkpoints/
