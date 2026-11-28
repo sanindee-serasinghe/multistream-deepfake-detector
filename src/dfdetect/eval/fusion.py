@@ -11,7 +11,8 @@ Not implemented as commands, and documented as superseded:
 * ``eval_fusion_triple_video_temporal.py``, which reads temporal scores from
   the logistic head in ``eval_temporal_video_level.py`` instead of the mean
   frame probability. The legacy notes call that script the final Colab
-  evaluation. The published 96.67% figure is from that Colab run.
+  evaluation. The reported 58/60 video-level result is from that Colab run.
+  ``docs/results.md`` records it. This package does not recompute it.
 """
 
 from __future__ import annotations

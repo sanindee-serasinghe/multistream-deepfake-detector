@@ -1,0 +1,248 @@
+{
+  "source": "Original Colab notebook run. Rates, counts, and confusion matrices below were copied from that notebook's printed outputs. They were not recomputed in this repository.",
+  "headline": "96.7% video-level accuracy (58/60) on a 60-video held-out DFD test subset.",
+  "protocol": {
+    "dataset": "DeepFakeDetection (DFD) only",
+    "headline_level": "video",
+    "fps_sample": 1,
+    "max_videos_per_class": 200,
+    "seed": 42,
+    "split_ratio": [0.7, 0.15, 0.15],
+    "epochs": 5,
+    "threshold": 0.5,
+    "positive_class": "fake",
+    "videos_per_class": {"train": 140, "val": 30, "test": 30},
+    "videos_total": {"train": 280, "val": 60, "test": 60},
+    "frames_saved": {
+      "spatial_and_background": 13411,
+      "spatial_and_background_skipped_no_face": 362,
+      "temporal": 13373,
+      "temporal_videos_processed": 399,
+      "temporal_videos_skipped": 1
+    },
+    "images": {
+      "spatial": {"train": 9378, "val": 2055, "test": 1978},
+      "temporal": {"train": 9358, "val": 2041, "test": 1974, "test_real": 1046, "test_fake": 928},
+      "background": {"train": 9378, "val": 2055, "test": 1978}
+    }
+  },
+  "final_test": {
+    "system": "triple_fusion_video_temporal",
+    "level": "video",
+    "split": "test",
+    "accuracy": 0.9667,
+    "precision": 0.9667,
+    "recall": 0.9667,
+    "f1": 0.9667,
+    "roc_auc": 0.9622,
+    "printed": {
+      "accuracy": "0.9667",
+      "precision": "0.9667",
+      "recall": "0.9667",
+      "f1": "0.9667",
+      "roc_auc": "0.9622"
+    },
+    "correct": 58,
+    "n": 60,
+    "printed_decimals": 4,
+    "count_basis": "On 60 videos the four-decimal print 0.9667 is 58/60. 57/60 prints as 0.9500 and 59/60 prints as 0.9833.",
+    "weights": {"spatial": 0.2, "temporal": 0.8, "bg_ring": 0.0},
+    "weights_selected_by": "validation F1 on a 0.1 grid, threshold 0.5",
+    "val": {
+      "accuracy": 0.9167,
+      "precision": 0.8571,
+      "recall": 1.0,
+      "f1": 0.9231,
+      "roc_auc": 0.9956,
+      "n": 60
+    }
+  },
+  "wilson_95": {
+    "source": "Computed in this repository from 58 correct out of 60 by wilson_interval in src/dfdetect/eval/metrics.py. Not a notebook output.",
+    "method": "Wilson score interval, no continuity correction. z = statistics.NormalDist().inv_cdf(0.975).",
+    "successes": 58,
+    "trials": 60,
+    "confidence": 0.95,
+    "low": 0.886362257256914,
+    "high": 0.9908106807438021,
+    "display": "88.6% to 99.1% (0.8864 to 0.9908)"
+  },
+  "streams_and_fusions": [
+    {
+      "system": "spatial",
+      "level": "frame",
+      "split": "test",
+      "n": 1978,
+      "accuracy": 0.8609706774519716,
+      "precision": 0.8478260869565217,
+      "recall": 0.8648363252375924,
+      "f1": 0.8562467328802927,
+      "roc_auc": 0.9257899518311438,
+      "printed": {
+        "accuracy": "0.8610",
+        "precision": "0.8478",
+        "recall": "0.8648",
+        "f1": "0.8562",
+        "roc_auc": "0.9258"
+      },
+      "full_precision": {
+        "source": "Printed metrics file for the 200-video spatial evaluation. A later repeat printed the same four-decimal test line and did not print the file again.",
+        "accuracy": 0.8609706774519716,
+        "precision": 0.8478260869565217,
+        "recall": 0.8648363252375924,
+        "f1": 0.8562467328802927,
+        "roc_auc": 0.9257899518311438,
+        "confusion_matrix": [[884, 147], [128, 819]],
+        "confusion_matrix_order": "rows true label, columns predicted label, real then fake"
+      }
+    },
+    {
+      "system": "temporal",
+      "level": "frame",
+      "split": "test",
+      "n": 1974,
+      "accuracy": 0.5122,
+      "precision": 0.4844,
+      "recall": 0.5851,
+      "f1": 0.53,
+      "roc_auc": 0.5142,
+      "printed": {
+        "accuracy": "0.5122",
+        "precision": "0.4844",
+        "recall": "0.5851",
+        "f1": "0.5300",
+        "roc_auc": "0.5142"
+      },
+      "confusion_matrix": null
+    },
+    {
+      "system": "temporal_video_head",
+      "level": "video",
+      "split": "test",
+      "n": 60,
+      "accuracy": 0.5167,
+      "precision": 0.5263,
+      "recall": 0.3333,
+      "f1": 0.4082,
+      "roc_auc": 0.5244,
+      "confusion_matrix": null
+    },
+    {
+      "system": "background_ring",
+      "level": "frame",
+      "split": "test",
+      "n": 1978,
+      "accuracy": 0.5157,
+      "precision": 0.4949,
+      "recall": 0.5639,
+      "f1": 0.5271,
+      "roc_auc": 0.5205,
+      "confusion_matrix": null
+    },
+    {
+      "system": "late_fusion_spatial_temporal",
+      "level": "video",
+      "split": "test",
+      "n": 60,
+      "accuracy": 0.9667,
+      "precision": 0.9667,
+      "recall": 0.9667,
+      "f1": 0.9667,
+      "roc_auc": 0.9644,
+      "weights": {"spatial": 0.9, "temporal": 0.1},
+      "val": {
+        "accuracy": 0.9,
+        "precision": 0.8333,
+        "recall": 1.0,
+        "f1": 0.9091,
+        "roc_auc": 0.9911,
+        "n": 60
+      },
+      "confusion_matrix": null
+    },
+    {
+      "system": "triple_fusion_frame_means",
+      "level": "video",
+      "split": "test",
+      "n": 60,
+      "accuracy": 0.9667,
+      "precision": 0.9667,
+      "recall": 0.9667,
+      "f1": 0.9667,
+      "roc_auc": 0.9633,
+      "weights": {"spatial": 0.8, "temporal": 0.0, "bg_ring": 0.2},
+      "val": {
+        "accuracy": 0.9,
+        "precision": 0.8333,
+        "recall": 1.0,
+        "f1": 0.9091,
+        "roc_auc": 0.9767,
+        "n": 60
+      },
+      "confusion_matrix": null
+    }
+  ],
+  "selected_validation_epoch": {
+    "spatial": {"epoch": 5, "val_loss": 0.5651, "val_accuracy": 0.8754, "val_f1": 0.8733},
+    "temporal": {"epoch": 5, "val_loss": 1.3521, "val_accuracy": 0.5056, "val_f1": 0.5022},
+    "background_ring": {"epoch": 2, "val_loss": 0.9409, "val_accuracy": 0.4526, "val_f1": 0.4338}
+  },
+  "other_runs_not_the_reported_protocol": {
+    "smoke_10_per_class": {
+      "epochs": 10,
+      "videos_per_class": {"train": 7, "val": 1, "test": 2},
+      "frames_saved": 674,
+      "test_frames": 68,
+      "accuracy": 0.3676,
+      "precision": 0.38,
+      "recall": 0.6129,
+      "f1": 0.4691,
+      "roc_auc": 0.2947,
+      "best_val_f1": 0.6522,
+      "printed": {
+        "accuracy": "0.3676",
+        "precision": "0.3800",
+        "recall": "0.6129",
+        "f1": "0.4691",
+        "roc_auc": "0.2947"
+      }
+    },
+    "spatial_higher_cap": {
+      "level": "frame",
+      "videos_real": {"train": 254, "val": 54, "test": 55},
+      "videos_fake": {"train": 350, "val": 75, "test": 75},
+      "videos_processed": 863,
+      "frames_saved": 28232,
+      "frames_skipped_no_face": 707,
+      "train_images": 19932,
+      "val_images": 4212,
+      "best_val_f1": 0.9317,
+      "test_frames": 4088,
+      "printed": {
+        "accuracy": "0.8977",
+        "precision": "0.8721",
+        "recall": "0.9485",
+        "f1": "0.9087",
+        "roc_auc": "0.9708"
+      },
+      "full_precision": {
+        "accuracy": 0.8977495107632094,
+        "precision": 0.8721174004192872,
+        "recall": 0.9484724122207022,
+        "f1": 0.9086937527304499,
+        "roc_auc": 0.9707572787966509,
+        "confusion_matrix": [[1590, 305], [113, 2080]],
+        "confusion_matrix_order": "rows true label, columns predicted label, real then fake"
+      }
+    }
+  },
+  "not_available": [
+    "Full-precision floats for temporal, background, and fusion metrics (four decimal places were printed).",
+    "Printed confusion-matrix counts for temporal, background, and fusion.",
+    "Spatial-only video-level metrics.",
+    "Background-ring video-level metrics.",
+    "Precision, recall, and ROC-AUC on the training validation logs.",
+    "Any result on a dataset other than DFD.",
+    "Any result from a second seed or a second split of the 200-video cap."
+  ]
+}
