@@ -14,11 +14,21 @@ from sklearn.metrics import f1_score
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
-from config import BATCH_SIZE, EPOCHS, IMG_SIZE, LR, SEED, TRAIN_DIR, VAL_DIR, set_seed
+from config import (
+    BATCH_SIZE,
+    EPOCHS,
+    IMG_SIZE,
+    LR,
+    MODELS_DIR,
+    SEED,
+    TRAIN_DIR,
+    VAL_DIR,
+    set_seed,
+)
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-MODEL_PATH = Path("models") / "baseline_best.pt"
+MODEL_PATH = MODELS_DIR / "baseline_best.pt"
 
 
 class FaceCropsDataset(Dataset):

@@ -1,5 +1,12 @@
-import tempfile
 import hashlib
+import sys
+import tempfile
+from pathlib import Path
+
+# src/ is imported as top-level modules, the same way the train and eval scripts run.
+_SRC_DIR = Path(__file__).resolve().parent.parent / "src"
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
 
 import cv2
 import numpy as np
@@ -10,6 +17,9 @@ import torch.nn as nn
 from PIL import Image
 from torchvision import models, transforms
 
+from checkpoint import load_checkpoint
+from config import MODELS_DIR
+
 
 IMG_SIZE = 224
 THRESHOLD = 0.5
@@ -18,9 +28,9 @@ FACE_CONF_LOW = 0.35
 MAX_FRAMES = 60
 FPS_SAMPLE = 1
 
-SPATIAL_CKPT = "models/baseline_best.pt"
-BG_CKPT = "models/bg_ring_best.pt"
-TEMPORAL_CKPT = "models/temporal_best.pt"
+SPATIAL_CKPT = MODELS_DIR / "baseline_best.pt"
+BG_CKPT = MODELS_DIR / "bg_ring_best.pt"
+TEMPORAL_CKPT = MODELS_DIR / "temporal_best.pt"
 
 W_FACE = 0.8
 W_BG = 0.2
@@ -42,16 +52,21 @@ def get_preprocess() -> transforms.Compose:
 
 def _extract_state_dict(checkpoint):
     if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
-        return checkpoint["model_state_dict"]
-    return checkpoint
+        state_dict = checkpoint["model_state_dict"]
+    else:
+        state_dict = checkpoint
+    # DataParallel checkpoints prefix every key. Strip that, then load strictly.
+    if isinstance(state_dict, dict) and any(str(key).startswith("module.") for key in state_dict):
+        state_dict = {str(key).removeprefix("module."): value for key, value in state_dict.items()}
+    return state_dict
 
 
 @st.cache_resource
 def load_spatial_model(device_name: str) -> nn.Module:
     device = torch.device(device_name)
     model = timm.create_model("efficientnet_b0", pretrained=False, num_classes=1)
-    state_dict = _extract_state_dict(torch.load(SPATIAL_CKPT, map_location=device))
-    model.load_state_dict(state_dict, strict=False)
+    state_dict = _extract_state_dict(load_checkpoint(SPATIAL_CKPT, device))
+    model.load_state_dict(state_dict, strict=True)
     model.to(device)
     model.eval()
     return model
@@ -65,8 +80,8 @@ def load_bg_model(device_name: str) -> nn.Module:
     except TypeError:
         model = models.resnet18(pretrained=False)
     model.fc = nn.Linear(model.fc.in_features, 1)
-    state_dict = _extract_state_dict(torch.load(BG_CKPT, map_location=device))
-    model.load_state_dict(state_dict, strict=False)
+    state_dict = _extract_state_dict(load_checkpoint(BG_CKPT, device))
+    model.load_state_dict(state_dict, strict=True)
     model.to(device)
     model.eval()
     return model
@@ -75,14 +90,14 @@ def load_bg_model(device_name: str) -> nn.Module:
 @st.cache_resource
 def load_temporal_model(device_name: str) -> nn.Module:
     device = torch.device(device_name)
-    state = torch.load(TEMPORAL_CKPT, map_location=device)
+    state = load_checkpoint(TEMPORAL_CKPT, device)
     try:
         model = models.resnet18(weights=None)
     except TypeError:
         model = models.resnet18(pretrained=False)
     model.fc = nn.Linear(model.fc.in_features, 1)
     state_dict = _extract_state_dict(state)
-    model.load_state_dict(state_dict, strict=False)
+    model.load_state_dict(state_dict, strict=True)
     model.to(device)
     model.eval()
     return model
@@ -178,26 +193,31 @@ def _decode_video_frames_cached(file_bytes: bytes, suffix: str, fps_sample: int,
         tmp.write(file_bytes)
         tmp_path = tmp.name
 
-    cap = cv2.VideoCapture(tmp_path)
-    if not cap.isOpened():
-        raise RuntimeError("Could not open uploaded video.")
+    cap = None
+    try:
+        cap = cv2.VideoCapture(tmp_path)
+        if not cap.isOpened():
+            raise RuntimeError("Could not open uploaded video.")
 
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    if fps is None or fps <= 0:
-        fps = 25.0
-    frame_step = max(int(round(fps / float(fps_sample))), 1)
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        if fps is None or fps <= 0:
+            fps = 25.0
+        frame_step = max(int(round(fps / float(fps_sample))), 1)
 
-    frames = []
-    frame_idx = 0
-    while len(frames) < max_frames:
-        ok, frame_bgr = cap.read()
-        if not ok:
-            break
-        if frame_idx % frame_step == 0:
-            frames.append(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB))
-        frame_idx += 1
-    cap.release()
-    return frames
+        frames = []
+        frame_idx = 0
+        while len(frames) < max_frames:
+            ok, frame_bgr = cap.read()
+            if not ok:
+                break
+            if frame_idx % frame_step == 0:
+                frames.append(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB))
+            frame_idx += 1
+        return frames
+    finally:
+        if cap is not None:
+            cap.release()
+        Path(tmp_path).unlink(missing_ok=True)
 
 
 def run_video_inference(file_bytes, suffix, spatial_model, bg_model, temporal_model, preprocess, device, face_cascade):

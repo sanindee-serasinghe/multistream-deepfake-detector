@@ -27,14 +27,23 @@ from sklearn.metrics import (
 from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
 
-from config import IMG_SIZE, OUT_DATA_DIR, OUT_TEMPORAL_DIR, SEED, set_seed
+from checkpoint import load_checkpoint
+from config import (
+    IMG_SIZE,
+    MODELS_DIR,
+    OUT_DATA_DIR,
+    OUT_TEMPORAL_DIR,
+    SEED,
+    output_dir,
+    set_seed,
+)
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 
-BASELINE_CKPT = Path("models") / "baseline_best.pt"
-TEMPORAL_CKPT = Path("models") / "temporal_best.pt"
-OUTPUTS_DIR = Path("outputs_fusion")
+BASELINE_CKPT = MODELS_DIR / "baseline_best.pt"
+TEMPORAL_CKPT = MODELS_DIR / "temporal_best.pt"
+OUTPUTS_DIR = output_dir("outputs_fusion")
 
 
 @dataclass
@@ -103,7 +112,7 @@ def build_loader(split_root: Path, image_subdir: str, batch_size: int = 32) -> D
 
 def load_baseline_model(device: torch.device) -> nn.Module:
     model = timm.create_model("efficientnet_b0", pretrained=False, num_classes=1)
-    checkpoint = torch.load(BASELINE_CKPT, map_location=device)
+    checkpoint = load_checkpoint(BASELINE_CKPT, device)
     if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
         model.load_state_dict(checkpoint["model_state_dict"])
     else:
@@ -120,7 +129,7 @@ def load_temporal_model(device: torch.device) -> nn.Module:
         model = models.resnet18(pretrained=False)
     model.fc = nn.Linear(model.fc.in_features, 1)
 
-    checkpoint = torch.load(TEMPORAL_CKPT, map_location=device)
+    checkpoint = load_checkpoint(TEMPORAL_CKPT, device)
     if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
         model.load_state_dict(checkpoint["model_state_dict"])
     else:

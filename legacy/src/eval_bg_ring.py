@@ -24,12 +24,21 @@ from sklearn.metrics import (
 from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
 
-from config import BG_BATCH_SIZE, BG_TEST_DIR, IMG_SIZE, SEED, set_seed
+from checkpoint import load_checkpoint
+from config import (
+    BG_BATCH_SIZE,
+    BG_TEST_DIR,
+    IMG_SIZE,
+    MODELS_DIR,
+    SEED,
+    output_dir,
+    set_seed,
+)
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-MODEL_PATH = Path("models") / "bg_ring_best.pt"
-OUTPUTS_DIR = Path("outputs_bg_ring")
+MODEL_PATH = MODELS_DIR / "bg_ring_best.pt"
+OUTPUTS_DIR = output_dir("outputs_bg_ring")
 
 
 class BGRingDataset(Dataset):
@@ -85,7 +94,7 @@ def build_model(device: torch.device) -> nn.Module:
         model = models.resnet18(pretrained=False)
     model.fc = nn.Linear(model.fc.in_features, 1)
 
-    checkpoint = torch.load(MODEL_PATH, map_location=device)
+    checkpoint = load_checkpoint(MODEL_PATH, device)
     if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
         model.load_state_dict(checkpoint["model_state_dict"])
     else:

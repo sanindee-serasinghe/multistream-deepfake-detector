@@ -24,12 +24,21 @@ from sklearn.metrics import (
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
-from config import BATCH_SIZE, IMG_SIZE, SEED, TEST_DIR, set_seed
+from checkpoint import load_checkpoint
+from config import (
+    BATCH_SIZE,
+    IMG_SIZE,
+    MODELS_DIR,
+    SEED,
+    TEST_DIR,
+    output_dir,
+    set_seed,
+)
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-MODEL_PATH = Path("models") / "baseline_best.pt"
-OUTPUTS_DIR = Path("outputs")
+MODEL_PATH = MODELS_DIR / "baseline_best.pt"
+OUTPUTS_DIR = output_dir("outputs")
 
 
 class FaceCropsDataset(Dataset):
@@ -88,7 +97,7 @@ def build_loader() -> DataLoader:
 
 def build_model(device: torch.device) -> torch.nn.Module:
     model = timm.create_model("efficientnet_b0", pretrained=False, num_classes=1)
-    checkpoint = torch.load(MODEL_PATH, map_location=device)
+    checkpoint = load_checkpoint(MODEL_PATH, device)
     if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
         model.load_state_dict(checkpoint["model_state_dict"])
     else:

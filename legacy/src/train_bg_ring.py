@@ -14,12 +14,23 @@ from sklearn.metrics import f1_score
 from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
 
-from config import BG_BATCH_SIZE, BG_EPOCHS, BG_LR, BG_TRAIN_DIR, BG_VAL_DIR, IMG_SIZE, SEED, set_seed
+from config import (
+    BG_BATCH_SIZE,
+    BG_EPOCHS,
+    BG_LR,
+    BG_TRAIN_DIR,
+    BG_VAL_DIR,
+    IMG_SIZE,
+    MODELS_DIR,
+    SEED,
+    output_dir,
+    set_seed,
+)
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-MODEL_PATH = Path("models") / "bg_ring_best.pt"
-OUTPUTS_DIR = Path("outputs_bg_ring")
+MODEL_PATH = MODELS_DIR / "bg_ring_best.pt"
+OUTPUTS_DIR = output_dir("outputs_bg_ring")
 CURVES_PATH = OUTPUTS_DIR / "train_curves.png"
 
 

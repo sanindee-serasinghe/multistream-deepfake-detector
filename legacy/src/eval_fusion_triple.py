@@ -28,22 +28,25 @@ from sklearn.metrics import (
 from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
 
+from checkpoint import load_checkpoint
 from config import (
     IMG_SIZE,
+    MODELS_DIR,
     OUT_BG_DIR,
     OUT_DATA_DIR,
     OUT_TEMPORAL_DIR,
     SEED,
+    output_dir,
     set_seed,
 )
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 
-BASELINE_CKPT = Path("models") / "baseline_best.pt"
-TEMPORAL_CKPT = Path("models") / "temporal_best.pt"
-BG_RING_CKPT = Path("models") / "bg_ring_best.pt"
-OUTPUTS_DIR = Path("outputs_fusion_triple")
+BASELINE_CKPT = MODELS_DIR / "baseline_best.pt"
+TEMPORAL_CKPT = MODELS_DIR / "temporal_best.pt"
+BG_RING_CKPT = MODELS_DIR / "bg_ring_best.pt"
+OUTPUTS_DIR = output_dir("outputs_fusion_triple")
 
 WEIGHT_STEP = 0.1
 
@@ -112,7 +115,7 @@ def build_loader(split_root: Path, image_subdir: str, batch_size: int = 32) -> D
 
 
 def _load_checkpoint(model: nn.Module, ckpt_path: Path, device: torch.device) -> nn.Module:
-    checkpoint = torch.load(ckpt_path, map_location=device)
+    checkpoint = load_checkpoint(ckpt_path, device)
     if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
         model.load_state_dict(checkpoint["model_state_dict"])
     else:

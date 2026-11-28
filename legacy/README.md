@@ -1,6 +1,6 @@
 # Legacy code
 
-This folder is the original code as submitted for the BSc thesis at APIIT / Staffordshire University (2026). It was developed in Google Colab. It is kept for reference and reproducibility. Later pull requests fix the issues below. This copy is the submitted snapshot.
+This folder is the original code as submitted for the BSc thesis at APIIT / Staffordshire University (2026). It was developed in Google Colab. It is kept for reference and reproducibility. Paths and checkpoint loading are updated in place. The file layout is unchanged. Later pull requests fix the issues that are still open below.
 
 The private Colab notebook address that headed `fyp_final.py` has been removed. `demo/.vscode/launch.json` was an editor file and is not included. There are no model weights, no dataset, and no run outputs.
 
@@ -9,6 +9,8 @@ The private Colab notebook address that headed `fyp_final.py` has been removed. 
 | Path | Role |
 | --- | --- |
 | `src/config.py` | Shared paths, seed, and training settings. |
+| `src/checkpoint.py` | Load a checkpoint with `weights_only=True`. |
+| `.env.example` | Environment variables for paths and `DFD_EPOCHS`. No secrets. |
 | `src/extract_faces.py` | Extract. Face crops for the spatial stream. |
 | `src/extract_temporal.py` | Extract. Optical-flow magnitude images for the temporal stream. |
 | `src/extract_bg_ring.py` | Extract. Background-ring images with the face masked out. |
@@ -30,9 +32,9 @@ The private Colab notebook address that headed `fyp_final.py` has been removed. 
 
 ## Known issues
 
-- `src/config.py` uses Google Colab paths. The scripts stay tied to that environment until those paths change.
-- `EPOCHS` is 10 in `src/config.py`. The final run used 5.
-- Checkpoints are loaded with `torch.load` and no `weights_only`.
+- Paths in `src/config.py` used to be Google Colab paths (`/content/...` and `MyDrive/...`). They now come from environment variables, with relative defaults. See `.env.example`. Fixed.
+- `EPOCHS` used to be 10. It is 5, which matches the run behind the reported results, and `DFD_EPOCHS` overrides it. Fixed.
+- Checkpoints used to be loaded with `torch.load` and no `weights_only`. They now go through `src/checkpoint.py` (`weights_only=True` and `map_location`). The demo loads weights with `strict=True` and deletes its temporary upload. Fixed.
 - Face extraction calls `mediapipe.solutions`. That API has been removed in current MediaPipe.
 - `demo/app.py` preprocesses video differently from the pipeline that was evaluated.
-- `fyp_final.py` is a notebook export. It contains shell lines such as `!nvidia-smi`, so it does not compile as Python, and it duplicates `src/`. Treat the scripts under `src/` as the source.
+- `fyp_final.py` is a notebook export. It contains shell lines such as `!nvidia-smi`, so it does not compile as Python, and it duplicates `src/`. Treat the scripts under `src/` as the source. It still contains the original Colab paths; it is a record of the session, not the program to run.

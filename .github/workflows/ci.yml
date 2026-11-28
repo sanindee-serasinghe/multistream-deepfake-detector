@@ -49,3 +49,24 @@ jobs:
       - name: Byte-compile Python files
         # Same Colab export: compileall stops on its shell lines.
         run: python -m compileall -q -x 'legacy/fyp_final\.py$' .
+
+  pytest:
+    name: Pytest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --disable-pip-version-check pytest==8.3.5 numpy==2.4.6
+          python -m pip install --disable-pip-version-check torch==2.15.0 \
+            --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Run tests
+        run: python -m pytest -q

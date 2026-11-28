@@ -28,15 +28,25 @@ from sklearn.metrics import (
 from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
 
-from config import IMG_SIZE, OUT_BG_DIR, OUT_DATA_DIR, OUT_TEMPORAL_DIR, SEED, set_seed
+from checkpoint import load_checkpoint
+from config import (
+    IMG_SIZE,
+    MODELS_DIR,
+    OUT_BG_DIR,
+    OUT_DATA_DIR,
+    OUT_TEMPORAL_DIR,
+    SEED,
+    output_dir,
+    set_seed,
+)
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 
-BASELINE_CKPT = Path("models") / "baseline_best.pt"
-BG_RING_CKPT = Path("models") / "bg_ring_best.pt"
-TEMPORAL_JSON = Path("outputs_temporal_video_level") / "per_video_scores.json"
-OUTPUTS_DIR = Path("outputs_fusion_triple_video_temporal")
+BASELINE_CKPT = MODELS_DIR / "baseline_best.pt"
+BG_RING_CKPT = MODELS_DIR / "bg_ring_best.pt"
+TEMPORAL_JSON = output_dir("outputs_temporal_video_level") / "per_video_scores.json"
+OUTPUTS_DIR = output_dir("outputs_fusion_triple_video_temporal")
 
 GRID_STEP = 0.1
 
@@ -131,7 +141,7 @@ def _state_dict_keys(state_dict: Dict[str, torch.Tensor]) -> set[str]:
 
 
 def load_binary_cnn_checkpoint(ckpt_path: str, device: str) -> torch.nn.Module:
-    checkpoint = torch.load(ckpt_path, map_location=device)
+    checkpoint = load_checkpoint(ckpt_path, device)
     state_dict = _extract_state_dict(checkpoint)
     keys = _state_dict_keys(state_dict)
 
