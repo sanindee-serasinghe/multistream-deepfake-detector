@@ -2,20 +2,15 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import List, Tuple
-
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn as nn
-from PIL import Image
 from sklearn.metrics import f1_score
-from torch.utils.data import DataLoader, Dataset
-from torchvision import models, transforms
+from torch.utils.data import DataLoader
+from torchvision import models
 
 from config import (
-    IMG_SIZE,
     MODELS_DIR,
     SEED,
     TEMPORAL_BATCH_SIZE,
@@ -26,63 +21,34 @@ from config import (
     output_dir,
     set_seed,
 )
+from data_utils import (
+    IMAGE_EXTENSIONS,
+    ImageFolderDataset,
+    eval_transforms,
+    select_device,
+    train_transforms,
+)
 
-IMAGENET_MEAN = (0.485, 0.456, 0.406)
-IMAGENET_STD = (0.229, 0.224, 0.225)
 MODEL_PATH = MODELS_DIR / "temporal_best.pt"
 OUTPUTS_DIR = output_dir("outputs_temporal")
 CURVES_PATH = OUTPUTS_DIR / "train_curves.png"
 
 
-class TemporalDiffDataset(Dataset):
-    """Dataset for folder structure: {split}/{real|fake}/diffs/*.jpg."""
-
-    def __init__(self, split_dir: str, transform: transforms.Compose) -> None:
-        self.transform = transform
-        self.samples: List[Tuple[Path, int]] = []
-
-        for class_name, label in [("real", 0), ("fake", 1)]:
-            class_dir = Path(split_dir) / class_name / "diffs"
-            if not class_dir.exists():
-                continue
-            image_paths = sorted(
-                [p for p in class_dir.rglob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"}]
-            )
-            self.samples.extend([(p, label) for p in image_paths])
-
-        if len(self.samples) == 0:
-            raise RuntimeError(f"No temporal diff images found under: {split_dir}")
-
-    def __len__(self) -> int:
-        return len(self.samples)
-
-    def __getitem__(self, idx: int) -> Tuple[torch.Tensor, torch.Tensor]:
-        path, label = self.samples[idx]
-        image = Image.open(path).convert("RGB")
-        image = self.transform(image)
-        return image, torch.tensor(float(label), dtype=torch.float32)
-
-
 def build_loaders() -> tuple[DataLoader, DataLoader]:
-    train_tfms = transforms.Compose(
-        [
-            transforms.RandomResizedCrop(IMG_SIZE),
-            transforms.RandomHorizontalFlip(),
-            transforms.ToTensor(),
-            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
-        ]
+    train_ds = ImageFolderDataset(
+        TEMPORAL_TRAIN_DIR,
+        train_transforms(),
+        subdir="diffs",
+        extensions=IMAGE_EXTENSIONS,
+        empty_message=f"No temporal diff images found under: {TEMPORAL_TRAIN_DIR}",
     )
-    val_tfms = transforms.Compose(
-        [
-            transforms.Resize(256),
-            transforms.CenterCrop(IMG_SIZE),
-            transforms.ToTensor(),
-            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
-        ]
+    val_ds = ImageFolderDataset(
+        TEMPORAL_VAL_DIR,
+        eval_transforms(),
+        subdir="diffs",
+        extensions=IMAGE_EXTENSIONS,
+        empty_message=f"No temporal diff images found under: {TEMPORAL_VAL_DIR}",
     )
-
-    train_ds = TemporalDiffDataset(TEMPORAL_TRAIN_DIR, train_tfms)
-    val_ds = TemporalDiffDataset(TEMPORAL_VAL_DIR, val_tfms)
 
     loader_kwargs = {
         "batch_size": TEMPORAL_BATCH_SIZE,
@@ -200,7 +166,7 @@ def save_curves(
 
 def main() -> None:
     set_seed(SEED)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = select_device()
     print(f"Device: {device}")
 
     train_loader, val_loader = build_loaders()

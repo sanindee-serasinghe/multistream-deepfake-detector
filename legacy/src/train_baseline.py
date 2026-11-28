@@ -2,22 +2,16 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import List, Tuple
-
 import numpy as np
 import timm
 import torch
 import torch.nn as nn
-from PIL import Image
 from sklearn.metrics import f1_score
-from torch.utils.data import DataLoader, Dataset
-from torchvision import transforms
+from torch.utils.data import DataLoader
 
 from config import (
     BATCH_SIZE,
     EPOCHS,
-    IMG_SIZE,
     LR,
     MODELS_DIR,
     SEED,
@@ -25,66 +19,32 @@ from config import (
     VAL_DIR,
     set_seed,
 )
+from data_utils import (
+    IMAGE_EXTENSIONS,
+    ImageFolderDataset,
+    eval_transforms,
+    select_device,
+    train_transforms,
+)
 
-IMAGENET_MEAN = (0.485, 0.456, 0.406)
-IMAGENET_STD = (0.229, 0.224, 0.225)
 MODEL_PATH = MODELS_DIR / "baseline_best.pt"
 
 
-class FaceCropsDataset(Dataset):
-    """Dataset for folder structure: {split}/{real|fake}/faces/*.jpg."""
-
-    def __init__(self, split_dir: str, transform: transforms.Compose) -> None:
-        self.transform = transform
-        self.samples: List[Tuple[Path, int]] = []
-
-        mapping = [("real", 0), ("fake", 1)]
-        for class_name, label in mapping:
-            class_dir = Path(split_dir) / class_name / "faces"
-            if not class_dir.exists():
-                continue
-            image_paths = sorted(
-                [
-                    p
-                    for p in class_dir.rglob("*")
-                    if p.suffix.lower() in {".jpg", ".jpeg", ".png"}
-                ]
-            )
-            self.samples.extend([(p, label) for p in image_paths])
-
-        if len(self.samples) == 0:
-            raise RuntimeError(f"No images found under: {split_dir}")
-
-    def __len__(self) -> int:
-        return len(self.samples)
-
-    def __getitem__(self, idx: int) -> Tuple[torch.Tensor, torch.Tensor]:
-        path, label = self.samples[idx]
-        image = Image.open(path).convert("RGB")
-        image = self.transform(image)
-        return image, torch.tensor(float(label), dtype=torch.float32)
-
-
 def build_loaders() -> tuple[DataLoader, DataLoader]:
-    train_tfms = transforms.Compose(
-        [
-            transforms.RandomResizedCrop(IMG_SIZE),
-            transforms.RandomHorizontalFlip(),
-            transforms.ToTensor(),
-            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
-        ]
+    train_ds = ImageFolderDataset(
+        TRAIN_DIR,
+        train_transforms(),
+        subdir="faces",
+        extensions=IMAGE_EXTENSIONS,
+        empty_message=f"No images found under: {TRAIN_DIR}",
     )
-    val_tfms = transforms.Compose(
-        [
-            transforms.Resize(256),
-            transforms.CenterCrop(IMG_SIZE),
-            transforms.ToTensor(),
-            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
-        ]
+    val_ds = ImageFolderDataset(
+        VAL_DIR,
+        eval_transforms(),
+        subdir="faces",
+        extensions=IMAGE_EXTENSIONS,
+        empty_message=f"No images found under: {VAL_DIR}",
     )
-
-    train_ds = FaceCropsDataset(TRAIN_DIR, train_tfms)
-    val_ds = FaceCropsDataset(VAL_DIR, val_tfms)
 
     num_workers = 2
     pin_memory = torch.cuda.is_available()
@@ -176,7 +136,7 @@ def validate(
 
 def main() -> None:
     set_seed(SEED)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = select_device()
     print(f"Device: {device}")
 
     train_loader, val_loader = build_loaders()
