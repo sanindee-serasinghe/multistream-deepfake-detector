@@ -65,12 +65,17 @@ jobs:
       - name: Install test dependencies
         run: |
           python -m pip install --disable-pip-version-check pytest==8.3.5 numpy==2.4.6 \
-            opencv-python-headless==4.11.0.86 tqdm==4.70.1 scikit-learn==1.9.1
-          python -m pip install --disable-pip-version-check torch==2.15.0 \
+            opencv-python-headless==4.11.0.86 tqdm==4.70.1 scikit-learn==1.9.1 \
+            "PyYAML>=6" "matplotlib>=3.8" "Pillow>=10"
+          python -m pip install --disable-pip-version-check torch==2.15.0 torchvision \
             --index-url https://download.pytorch.org/whl/cpu
+          # timm must not replace the CPU torch wheel just installed.
+          python -m pip install --disable-pip-version-check "timm>=1.0" --no-deps
+          python -m pip install --disable-pip-version-check -e . --no-deps
 
       - name: Run tests
         # The integration mark downloads BlazeFace and needs the extract extra.
+        # Package tests, including the CPU smoke train/eval, run here.
         run: python -m pytest -q -m "not integration"
 
   pytest-extract:
