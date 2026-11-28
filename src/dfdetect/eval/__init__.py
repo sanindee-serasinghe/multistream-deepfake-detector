@@ -2,7 +2,7 @@
 
 from dfdetect.eval.aggregate import VideoScore, infer_video_scores
 from dfdetect.eval.fusion import fuse_three, tune_weights, weight_grid
-from dfdetect.eval.metrics import compute_metrics
+from dfdetect.eval.metrics import compute_metrics, wilson_interval
 
 __all__ = [
     "VideoScore",
@@ -11,4 +11,5 @@ __all__ = [
     "infer_video_scores",
     "tune_weights",
     "weight_grid",
+    "wilson_interval",
 ]

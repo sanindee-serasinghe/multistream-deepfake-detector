@@ -41,23 +41,36 @@ flowchart LR
 
 ## Results
 
-On the test set the fused detector reaches 96.67% video-level accuracy
-(58/60 test videos), with F1 0.967 and ROC-AUC 0.962. That figure is from
-the legacy Colab run. It is not recomputed in CI, and the dataset and
-weights are not in this repository.
+The rates below are copied from the original Colab run. This repository
+does not recompute them, and the dataset and the weights are not included.
+The full table, the confidence interval, and the caveats are in
+[docs/results.md](docs/results.md) and
+[docs/limitations.md](docs/limitations.md). The same numbers are in
+[results/metrics.json](results/metrics.json).
+
+96.7% video-level accuracy (58/60) on a 60-video held-out DFD test subset.
+
+That test result is accuracy 0.9667, F1 0.9667, and ROC-AUC 0.9622.
+The 95% Wilson confidence interval for 58/60 is 88.6% to 99.1% (0.8864 to 0.9908).
 
 | Measure | Result |
 | --- | --- |
-| Video-level test accuracy | 96.67% (58/60) |
-| F1 | 0.967 |
-| ROC-AUC | 0.962 |
-| Spatial stream alone | 86% frame-level |
-| Temporal stream alone | ~51% |
-| Background stream alone | ~52% |
+| Video-level test accuracy | 0.9667 (58/60) |
+| F1 | 0.9667 |
+| ROC-AUC | 0.9622 |
+| 95% Wilson interval | 88.6% to 99.1% (0.8864 to 0.9908) |
+| Spatial stream, frame-level test | accuracy 0.8610, ROC-AUC 0.9258 (1978 frames) |
+| Temporal stream, frame-level test | accuracy 0.5122 (1974 frames) |
+| Temporal stream, video-level test | accuracy 0.5167 (60 videos) |
+| Background stream, frame-level test | accuracy 0.5157 (1978 frames) |
 
-The test set is small (60 videos, 95% confidence interval roughly 89–99%).
-On their own, the temporal and background streams are near chance. Most of
-the gain appears to come from per-video aggregation of the spatial model.
+The temporal and background streams are near chance on their own. Most of
+the gain comes from averaging the spatial model over the frames of each
+video. The reported weights, chosen by validation F1 in the Colab
+video-temporal fusion, are spatial 0.20, temporal 0.80, and background
+0.00. `dfdetect fuse` is the three-stream mean fusion, which scored the
+same test accuracy 0.9667 with weights 0.80 / 0.00 / 0.20. Details and the
+streams' validation numbers are in the results note.
 
 ## Dataset
 
