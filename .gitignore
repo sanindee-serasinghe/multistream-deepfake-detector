@@ -55,10 +55,11 @@ ENV/
 *.onnx
 *.tflite
 
-# Datasets and local data (never committed)
-data/
-dataset/
-datasets/
+# Datasets and local data (never committed). Anchored at the repository
+# root so the package directory src/dfdetect/data/ is not ignored.
+/data/
+/dataset/
+/datasets/
 
 # Training outputs
 outputs*/

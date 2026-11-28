@@ -1,0 +1,25 @@
+# Evaluated-run defaults for `dfdetect`. Paths are relative to the working
+# directory. Environment variables override this file, and CLI flags override
+# both. Blank variables are ignored. The dataset is not in this repository.
+seed: 42
+epochs: 5
+batch_size: 32
+lr: 0.0001
+fps_sample: 1
+img_size: 224
+resize_size: 256
+max_videos_per_class: 200
+split_ratio: [0.70, 0.15, 0.15]
+ring_scale: 1.6
+face_mask_scale: 1.05
+force_reextract_bg: false
+force_reextract_flow: false
+pretrained: true
+num_workers: 2
+data_root: ./data
+temporal_dir: ./data_temporal
+bg_dir: ./data_bg_ring
+real_dir: ./raw/DFD_original_sequences
+fake_dir: ./raw/DFD_manipulated_sequences/DFD_manipulated_sequences
+models_dir: ./models
+output_root: ./outputs

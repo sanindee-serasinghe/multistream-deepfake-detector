@@ -2,6 +2,24 @@
 
 This folder is the original code as submitted for the BSc thesis at APIIT / Staffordshire University (2026). It was developed in Google Colab. It is kept for reference and reproducibility. Paths, checkpoint loading, and the shared helpers are updated in place. The scripts stay in `src/`. Later pull requests fix the issues that are still open below.
 
+The supported way to run the pipeline is the `dfdetect` command from the repository README (`pip install -e ".[extract]"`). These scripts are the historical record. Do not add features here.
+
+| Legacy script | Command |
+| --- | --- |
+| `src/extract_faces.py` | `dfdetect extract faces` |
+| `src/extract_bg_ring.py` | `dfdetect extract rings` |
+| `src/extract_temporal.py` | `dfdetect extract flow` |
+| `src/train_baseline.py` | `dfdetect train spatial` |
+| `src/train_temporal.py` | `dfdetect train temporal` |
+| `src/train_bg_ring.py` | `dfdetect train ring` |
+| `src/eval_baseline.py` | `dfdetect eval spatial` |
+| `src/eval_temporal.py` | `dfdetect eval temporal` |
+| `src/eval_bg_ring.py` | `dfdetect eval ring` |
+| `src/eval_fusion_triple.py` | `dfdetect fuse` |
+| `src/eval_fusion_late.py` | No command. Superseded two-stream late fusion. |
+| `src/eval_temporal_video_level.py` | No command. Trains the temporal head used by the next script. |
+| `src/eval_fusion_triple_video_temporal.py` | No command. Superseded triple fusion. Temporal scores come from that head, not from the mean of frame probabilities. The legacy notes call this the final Colab script. |
+
 The private Colab notebook address that headed `fyp_final.py` has been removed. `demo/.vscode/launch.json` was an editor file and is not included. There are no model weights, no dataset, and no run outputs.
 
 ## Scripts
